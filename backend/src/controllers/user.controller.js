@@ -1,5 +1,5 @@
 import User from "../models/user.model.js";
-import { ApiError } from "../utils/asyncHandlerpiError.js";
+import { ApiError } from "../utils/ApiError.js";
 import { generateToken } from "../utils/generateToken.js";
 
 
@@ -98,6 +98,7 @@ export const loginUser = async (req, res) => {
         .json({
             success: true,
             message: "Login successful",
+            token:accessToken,
             user: {
                 id: user._id,
                 username: user.username,

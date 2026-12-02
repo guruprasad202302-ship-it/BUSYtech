@@ -1,30 +1,37 @@
 
 # Development Plan
-## Part 1: Authentication and RBAC
-### Completed
-- Express server and MongoDB connection.
-- User model and registration API.
-- Password hashing with bcryptjs.
-- Login using JWT authentication.
-- HTTP-only cookie authentication.
-- JWT verification middleware.
-- Manager-only authorization.
-- Manager request listing, approval and rejection.
-- Rejection notification dismissal API.
-- Centralized error handling using Express 5.
+## Part 1: authentication and authorization
+-express for server and mongodb for database
+-bcrypt to hash password
+-jsonwebtoken for token based authentication
+-status of manager request as 'PENDING','APPROVED','REJECTED'
+-used async handler wrapper
+
+
 
 ### Improvements
-- Separated account role, account status and Manager request status.
-- Rejected applicants retain Member access.
-- Rejection notification appears only until dismissed.
-- Password hashing centralized in the User model.
-- Removed unnecessary asyncHandler wrapper.
+- seprate account role and seprate access
+- rejected applicants can have member acess retained
+- relection notification only until it is dismissed
+- removed asynchandler wrapper
 
-### Testing
-Record actual API test results and time taken here.
 
-## Next: Part 2 - Project Management
-- Project model and CRUD APIs.
-- Archive and restore projects.
-- Add and remove project members.
-- Enforce project visibility and Manager permissions.
+## part2-manger authority
+-manager can create project 
+-manager can update project
+-manager can add or remove the member as well
+-manger can see all the project but a member can only see the project in hicj they assigned 
+
+
+
+## part-3 task
+-project member is allowed to play with task
+-memberand manager can create task
+-member and manager can update task
+-only manager can delete the project
+- member can get the all tasks of the projects they belongs to
+- we are also maitaing the previous status of project before blocked so that we can resume
+
+
+
+
