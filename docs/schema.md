@@ -48,3 +48,18 @@
 | `createdAt` | Date | Task creation timestamp |
 | `updatedAt` | Date | Last task update timestamp |
 
+
+## TaskActivity Collection
+Field | Type | Details
+_id | ObjectId | Unique activity ID
+task | ObjectId (ref: Task) | Task associated with the activity
+project | ObjectId (ref: Project) | Project associated with the activity
+actor | ObjectId (ref: User) | User who performed the action
+action | String | Activity type: TASK_CREATED, TASK_UPDATED, STATUS_CHANGED, ASSIGNEES_CHANGED, COMMENT_ADDED
+changes | Array of Objects | Stores details of modified fields
+changes.field | String | Name of the modified field
+changes.oldValue | Mixed | Previous value of the field
+changes.newValue | Mixed | Updated value of the field
+comment | String | Comment added to the task
+createdAt | Date | Activity creation timestamp
+updatedAt | Date | Last activity update timestamp
