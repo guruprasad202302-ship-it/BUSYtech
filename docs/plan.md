@@ -42,4 +42,17 @@
     - Test valid/invalid state transitions with proper error messages.
 
 
-    
+## part-5 task activity
+    - Implemented TaskActivity Model separately for storing task activity logs.
+    - Implemented logging of activity for adding tasks, updating tasks, changing status and changing assignee of tasks.
+    - Actor and Previous/New values were stored for each activity log.
+    - Added an API for fetching task-wise activity log.
+    - Activity Logs were tested.
+
+
+ ##  part-6 dashboard analytics
+    - Developed the dashboard analytics controller
+    - Added API route for analytics fetching
+    - Developed front end API helper with Axios
+    - Linked analytics data with dashboard
+    - Performed testing of task counts and status breakdowns

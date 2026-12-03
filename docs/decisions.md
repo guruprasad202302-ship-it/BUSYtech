@@ -46,3 +46,17 @@
     - Project Memberships Security: Task assignments should be restricted to active project members only.
     - My Tasks Filtering: I decided to get the projects of the user before getting his/her assigned tasks.
     - Deadline Priority: Ascending due date order (dueDate: 1).
+
+
+## TASK ACTIVITY 
+    - Created separate TaskActivity objects for keeping a separate history of tasks. 
+    - Kept the details of the actor, the type of action performed, and the tasks/projects involved in the activity.  
+    - Made use of oldValue/newValue in order to keep track of field modifications. 
+    - Enabled the timestamps option so that we know the time at which the activities took place. 
+    - Included indexes on the task/project with their createdOn date.
+
+## dashboard analytics
+    - Used server-side computations to maintain consistency in analytics.
+    - Ignored archived projects in dashboard stats.
+    - Used 7 days as a time span for completed tasks.
+    - Maintained simplicity in the dashboard with no complex charts.

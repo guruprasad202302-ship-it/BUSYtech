@@ -133,3 +133,26 @@
     - Validating Membership: Prior to assigning a user, the backend will validate whether the user is an active member of the task’s project.
     - My Tasks API: The API first gets all the active projects wherein the user is a member. It then gets the ids of the projects and then gets tasks that match both the user id and those project ids.
     - Sort Tasks: Task assignments are sorted based on dueDate: 1 and updatedAt: -1.
+
+ **--TASK ACTIVITY--**
+    - Keeps the history of actions taken on each task for transparency and tracking.
+    - Has a separate TaskActivity MongoDB collection.
+    - Has ObjectId references to task and project that each activity is related to.
+    - Stores the user doing the action in the actor field.
+    - Has different types of activities such as task creation, task update, task status change, task assignee change, and comment.
+    - Has the changes field where the modified field name and its values before and after are kept.
+    - Also allows to keep optional comments in the activity record.
+    - Records the date and time of each activity using Mongoose timestamp feature.
+    - Creates activity records by Task controllers upon taking supported actions on tasks.
+    - Has a route to get the history of actions done on each task.
+    - Uses indexes on (task, createdAt) and (project, createdAt).
+    - Allows to audit who did what and when on tasks.
+
+
+**--dashboard analytics--**
+Created a dashboard analytics API on the backend.
+Gets task data from currently ongoing projects that are accessible to the user.
+Computes open, overdue, upcoming, and recently closed tasks.
+Categorizes tasks based on their status for status breakdown.
+Presents analytics using summary cards and progress bars.
+
