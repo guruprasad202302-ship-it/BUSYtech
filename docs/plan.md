@@ -24,14 +24,22 @@
 
 
 
-## part-3 task
--project member is allowed to play with task
--memberand manager can create task
--member and manager can update task
--only manager can delete the project
-- member can get the all tasks of the projects they belongs to
-- we are also maitaing the previous status of project before blocked so that we can resume
+## part-3 task-AUTHORITY
+    -project member is allowed to play with task
+    -memberand manager can create task
+    -member and manager can update task
+    -only manager can delete the project
+    - member can get the all tasks of the projects they belongs to
+    - we are also maitaing the previous status of project before blocked so that we can resume
 
 
 
+## part-4 task transition 
+    - Establish valid state transition definitions for tasks.
+    - Create a custom API for changing task state.
+    - Introduce BLOCKED state with roll-back to previous state functionality.
+    - Check dependency validity prior to completing a task.
+    - Test valid/invalid state transitions with proper error messages.
 
+
+    

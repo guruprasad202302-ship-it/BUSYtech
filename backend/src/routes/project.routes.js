@@ -18,9 +18,9 @@ router.get("/:projectId/tasks", getProjectTasks);
 router.use(managerOnly)
 
 router.post("/", createProject);
-router.patch("/:id", updateProject);
-router.patch("/:id/archive", archiveProject);
-router.patch("/:id/restore", restoreProject);
+router.post("/:id", updateProject);
+router.post("/:id/archive", archiveProject);
+router.post("/:id/restore", restoreProject);
 
 router.post("/:id/members", addProjectMember);
 router.delete("/:id/members/:userId", removeProjectMember);

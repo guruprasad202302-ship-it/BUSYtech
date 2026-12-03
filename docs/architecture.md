@@ -21,15 +21,22 @@
 -if role is manager then they get a message for wait util verify
 -request to login
 
-## Manager Approval Flow
-- Approved: role becomes MANAGER.
-- Rejected: role remains MEMBER and account stays ACTIVE.
-- Rejection notification is shown until dismissed.
 
 ## Authorization
 - `verifyJwt`: Authenticates users.
 - `managerOnly`: Restricts Manager operations.
 - role permissions are implemented at backend
+
+## LOGOUT
+- implemented the logout
+- just erasing the cookie content 
+- only a loggedin user can logout
+
+
+## Manager Approval Flow
+- Approved: role becomes MANAGER.
+- Rejected: role remains MEMBER and account stays ACTIVE.
+- Rejection notification is shown until dismissed.
 
 ## Mnager Actions
 - create projects
@@ -80,3 +87,49 @@
 -canAccessProject taked user and Project Id
 -validateBlockingTask takes argument blocking tasks,projectId and user
 
+**--TASKS--**
+## TASK TRANSITION
+- we takes data from frontend status and projectId and users from req.user
+- we defined an aritecture that a perticular order and transition must take place 
+- transitions are:-
+    backlog ----> inPorgress
+    inProgress ----> inReview,blocked
+    inReview ----> done,blocked
+-cases:
+    - if required transition is blocked just block it
+    - if required transition are x->y than x->y must be allowed
+    - before transitioning to 'DONE' wa re checking that all the blocking task muat be done if any remains throw error
+    - if task status is blocked check required transition status must match with the blockfromstaus if not we throw error
+    - When a task is changed to BLOCKED, the task’s current status is stored in the blockedFromStatus variable.
+    - When a blocked task is unblocked, the stored task’s status is returned back and the blockedFromStatus is cleared.
+    - Before transitioning a task to the status DONE, we verify that all tasks in the task’s blockingTasks array are DONE.
+    - In case a transition is invalid, the API returns an error.
+-checks before transitions are :-
+    - member must be in projects to transists the task
+    - project must not be archived
+    - allowedTransitions lists all allowed transitions for statuses.
+## TRANSITION POSSIBILITY
+    - Test |Expected Result 
+    - BACKLOG to IN_PROGRESS|Allowed
+    - BACKLOG to DONE|Rejected
+    - IN_PROGRESS to BLOCKED|Allowed
+    - BLOCKED to previous state|Allowed
+    - BLOCKED to DONE|Rejected
+    - IN_REVIEW to DONE where blockers are not completed|Rejected
+    - IN_REVIEW to DONE where all blockers are marked as done|Allowed
+    - DONE to IN_PROGRESS|Allowed
+
+## OVERALL ARCHITECTURE
+    - Lifecycle of tasks is implemented in the Task Controller.
+    - There is an API endpoint dedicated for updating the status of tasks.
+    - Permitted transitions of statuses are provided in the transition mapping.
+    - blockedFromStatus variable stores the previous state which will be restored.
+    - Dependencies between tasks that prevent task being marked as DONE are blocked.
+
+**--TASK ASSIGNMENT--**
+    - User–Project Association: A user can be part of several projects at once. The Project schema keeps track of project users via an array of MongoDB ObjectId references to the Users collection.
+    - Assignees for a Task: One task can have several assignees via the array of assignees that refer to User models.
+    - Task Assignments Controller: Task assignments are done using specific controller methods that handle adding or removing assignees from tasks.
+    - Validating Membership: Prior to assigning a user, the backend will validate whether the user is an active member of the task’s project.
+    - My Tasks API: The API first gets all the active projects wherein the user is a member. It then gets the ids of the projects and then gets tasks that match both the user id and those project ids.
+    - Sort Tasks: Task assignments are sorted based on dueDate: 1 and updatedAt: -1.
