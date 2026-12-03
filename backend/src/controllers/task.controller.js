@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import Task from "../models/task.model.js";
@@ -330,17 +329,12 @@ export const deleteTask = async (req, res) => {
     });
 };
 
-
-
-
 const allowedTransitions = {
     BACKLOG: ["IN_PROGRESS"],
     IN_PROGRESS: ["IN_REVIEW", "BLOCKED"],
     IN_REVIEW: ["DONE", "BLOCKED"],
     DONE: ["IN_PROGRESS"]
 };
-
-
 export const updateTaskStatus = async (req, res) => {
     const { taskId } = req.params;
     const { status } = req.body;
@@ -468,8 +462,6 @@ export const updateTaskStatus = async (req, res) => {
         task
     });
 };
-
-
 export const addTaskAssignees = async (req, res) => {
     const { taskId } = req.params;
     const { assignees } = req.body;
@@ -546,8 +538,6 @@ await logTaskActivity({
         task
     });
 };
-
-
 export const updateTaskAssignees = async (req, res) => {
     const { taskId } = req.params;
     const { assignees } = req.body;
@@ -640,8 +630,6 @@ export const updateTaskAssignees = async (req, res) => {
         task
     });
 };
-
-
 export const removeTaskAssignee = async (req, res) => {
     const { taskId, userId } = req.params;
 
@@ -717,8 +705,6 @@ export const getMyTasks = async (req, res) => {
         tasks
     });
 };
-
-
 export const getTaskActivities = async (req, res) => {
     const { taskId } = req.params;
 
@@ -746,4 +732,313 @@ export const getTaskActivities = async (req, res) => {
         activities
     });
 };
+export const getGlobalTasks = async (req, res) => {
+    const {
+        search = "",
+        project = "",
+        status = "",
+        priority = "",
+        assignee = "",
+        overdue = "",
+        sortBy = "updatedAt",
+        page = 1,
+        limit = 10
+    } = req.query;
+
+    const projectQuery = {
+        isArchived: false
+    };
+
+    if (req.user.role !== "MANAGER") {
+        projectQuery.members = req.user._id;
+    }
+
+    
+if (project) {
+    let selectedProject;
+
+    if (mongoose.isValidObjectId(project)) {
+        selectedProject = await Project.findOne({
+            ...projectQuery,
+            _id: project
+        }).select("_id");
+    } else {
+        selectedProject = await Project.findOne({
+            ...projectQuery,
+            projectKey: project.trim().toUpperCase()
+        }).select("_id");
+    }
+
+    if (!selectedProject) {
+        throw new ApiError(404, "Project not found or you don't have access");
+    }
+
+    projectQuery._id = selectedProject._id;
+}
+
+
+    const accessibleProjects = await Project.find(projectQuery).select("_id");
+    const projectIds = accessibleProjects.map(item => item._id);
+
+    const taskQuery = {
+        project: { $in: projectIds }
+    };
+
+
+if (search.trim()) {
+    const searchValue = search.trim();
+
+    const matchingProjects = await Project.find({
+        ...projectQuery,
+        projectKey: {
+            $regex: searchValue,
+            $options: "i"
+        }
+    }).select("_id");
+
+    const matchingProjectIds = matchingProjects.map(
+        (item) => item._id
+    );
+
+    taskQuery.$or = [
+        {
+            title: {
+                $regex: searchValue,
+                $options: "i"
+            }
+        },
+        {
+            project: {
+                $in: matchingProjectIds
+            }
+        }
+    ];
+}
+
+
+    const validStatuses = [
+        "BACKLOG",
+        "IN_PROGRESS",
+        "IN_REVIEW",
+        "BLOCKED",
+        "DONE"
+    ];
+
+    if (status) {
+        if (!validStatuses.includes(status)) {
+            throw new ApiError(400, "Invalid task status");
+        }
+
+        taskQuery.status = status;
+    }
+    const validPriorities = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+
+    if (priority) {
+        if (!validPriorities.includes(priority)) {
+            throw new ApiError(400, "Invalid task priority");
+        }
+
+        taskQuery.priority = priority;
+    }
+    if (assignee) {
+        if (!mongoose.isValidObjectId(assignee)) {
+            throw new ApiError(400, "Invalid assignee ID");
+        }
+
+        taskQuery.assignees = assignee;
+    }
+
+    if (overdue === "true") {
+        taskQuery.dueDate = { $lt: new Date() };
+
+        if (status === "DONE") {
+            taskQuery._id = { $exists: false };
+        } else if (!status) {
+            taskQuery.status = { $ne: "DONE" };
+        }
+    }
+
+    const currentPage = Math.max(1, parseInt(page, 10) || 1);
+    const pageSize = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+    const skip = (currentPage - 1) * pageSize;
+
+    const sortOptions = {
+        dueDate: { dueDate: 1, updatedAt: -1 },
+        updatedAt: { updatedAt: -1 }
+    };
+
+    const sort = sortOptions[sortBy] || sortOptions.updatedAt;
+
+    let tasks;
+
+    if (sortBy === "priority") {
+        tasks = await Task.aggregate([
+            { $match: taskQuery },
+            {
+                $addFields: {
+                    priorityRank: {
+                        $switch: {
+                            branches: [
+                                { case: { $eq: ["$priority", "LOW"] }, then: 1 },
+                                { case: { $eq: ["$priority", "MEDIUM"] }, then: 2 },
+                                { case: { $eq: ["$priority", "HIGH"] }, then: 3 },
+                                { case: { $eq: ["$priority", "URGENT"] }, then: 4 }
+                            ],
+                            default: 0
+                        }
+                    }
+                }
+            },
+            { $sort: { priorityRank: -1, updatedAt: -1 } },
+            { $skip: skip },
+            { $limit: pageSize },
+            { $project: { priorityRank: 0 } }
+        ]);
+
+        tasks = await Task.populate(tasks, [
+            { path: "project", select: "projectKey name" },
+            { path: "assignees", select: "username email" },
+            { path: "createdBy", select: "username email" }
+        ]);
+    } else {
+        tasks = await Task.find(taskQuery)
+            .populate("project", "projectKey name")
+            .populate("assignees", "username email")
+            .populate("createdBy", "username email")
+            .sort(sort)
+            .skip(skip)
+            .limit(pageSize);
+    }
+
+    const total = await Task.countDocuments(taskQuery);
+
+    return res.status(200).json({
+        success: true,
+        tasks,
+        total,
+        page: currentPage,
+        limit: pageSize,
+        totalPages: Math.ceil(total / pageSize)
+    });
+};
+
+export const getDashboardAnalytics = async (req, res) => {
+  const projectQuery = { isArchived: false };
+  if (req.user.role !== "MANAGER") {
+    projectQuery.members = req.user._id;
+  }
+
+  const projects = await Project.find(projectQuery).select("_id");
+  const projectIds = projects.map((project) => project._id);
+
+  const now = new Date();
+  const sevenDaysAgo = new Date(now);
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+  const nextSevenDays = new Date(now);
+  nextSevenDays.setDate(nextSevenDays.getDate() + 7);
+
+  const taskQuery = { project: { $in: projectIds } };
+
+  const [
+    openTasks,
+    overdueTasks,
+    dueThisWeek,
+    statusData,
+    completedActivities,
+  ] = await Promise.all([
+    Task.countDocuments({
+      ...taskQuery,
+      status: { $ne: "DONE" },
+    }),
+
+    Task.countDocuments({
+      ...taskQuery,
+      status: { $ne: "DONE" },
+      dueDate: { $lt: now, $ne: null },
+    }),
+
+    Task.countDocuments({
+      ...taskQuery,
+      status: { $ne: "DONE" },
+      dueDate: { $gte: now, $lte: nextSevenDays },
+    }),
+
+    Task.aggregate([
+      { $match: taskQuery },
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+
+    TaskActivity.find({
+      project: { $in: projectIds },
+      action: "STATUS_CHANGED",
+      createdAt: { $gte: sevenDaysAgo, $lte: now },
+      changes: {
+        $elemMatch: {
+          field: "status",
+          newValue: "DONE",
+          oldValue: { $ne: "DONE" },
+        },
+      },
+    }).select("createdAt"),
+  ]);
+
+  const completedThisWeek = completedActivities.length;
+
+  const dailyCompletion = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const dayStart = new Date(now);
+    dayStart.setHours(0, 0, 0, 0);
+    dayStart.setDate(dayStart.getDate() - i);
+
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+
+    const count = completedActivities.filter((activity) => {
+      return (
+        activity.createdAt >= dayStart &&
+        activity.createdAt < dayEnd
+      );
+    }).length;
+
+    dailyCompletion.push({
+      day: dayStart.toLocaleDateString("en-IN", {
+        weekday: "short",
+      }),
+      completed: count,
+    });
+  }
+
+  const statusBreakdown = {
+    BACKLOG: 0,
+    IN_PROGRESS: 0,
+    IN_REVIEW: 0,
+    BLOCKED: 0,
+    DONE: 0,
+  };
+
+  statusData.forEach((item) => {
+    statusBreakdown[item._id] = item.count;
+  });
+
+  return res.status(200).json({
+    success: true,
+    summary: {
+      openTasks,
+      overdueTasks,
+      dueThisWeek,
+      completedThisWeek,
+    },
+    statusBreakdown,
+    dailyCompletion,
+  });
+};
+
+
 

@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import LogoutButton from "./LogoutButton";
@@ -6,6 +5,7 @@ import LogoutButton from "./LogoutButton";
 const baseLinks = [
   { label: "Overview", path: "/dashboard", icon: "⌂" },
   { label: "Projects", path: "/projects", icon: "▤" },
+  { label: "Global tasks", path: "/tasks", icon: "▦" },
   { label: "My tasks", path: "/my-tasks", icon: "☷" },
 ];
 
@@ -32,16 +32,14 @@ export default function Sidebar() {
       </div>
 
       <div className="flex-1 px-3 py-6">
-        <p className="mb-3 px-3 text-xs text-gray-400">
-          WORKSPACE
-        </p>
+        <p className="mb-3 px-3 text-xs text-gray-400">WORKSPACE</p>
 
         <nav className="space-y-1">
           {links.map((link) => (
             <NavLink
               key={link.path}
               to={link.path}
-              end={link.path === "/dashboard"}
+              end={["/dashboard", "/tasks", "/my-tasks"].includes(link.path)}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm ${
                   isActive
@@ -60,7 +58,7 @@ export default function Sidebar() {
       <div className="border-t border-gray-200 p-4">
         <p className="truncate text-sm text-gray-800">{user?.username}</p>
         <p className="mb-3 mt-1 text-xs text-gray-400">
-          {user?.role === "MANAGER" ? "Manager" : "Member"}
+          {isManager ? "Manager" : "Member"}
         </p>
         <LogoutButton />
       </div>
