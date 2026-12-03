@@ -34,7 +34,7 @@
 
 **IF I HAVE MORE TIME THAN**
 - My plan would be to work on implementing and testing all other requirements, especially bulk task      management and overdue notifications.
-- Revamp the user interface to make it more user-friendly.
+- i would reconstruct the user interface to make it more user-friendly.
 - Document the implementation along with all its limitations.
 
 **LEAST HAPPY ABOUT**
