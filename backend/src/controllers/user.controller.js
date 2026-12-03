@@ -59,7 +59,6 @@ export const registerUser = async (req, res) => {
     });
 };
 
-
 export const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
@@ -87,11 +86,11 @@ export const loginUser = async (req, res) => {
 
     const accessToken = generateToken(user._id);
 
-    const options = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
-    };
+const options = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+};
 
     return res.status(200)
         .cookie("accessToken", accessToken, options)
@@ -113,14 +112,12 @@ export const loginUser = async (req, res) => {
         });
 };
 
-
 export const logoutUser = async (req, res) => {
-    const options = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/"
-    };
+const options = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+};
 
     return res
         .status(200)
@@ -130,7 +127,6 @@ export const logoutUser = async (req, res) => {
             message: "Logged out successfully"
         });
 };
-
 
 export const getMe = async (req, res) => {
     const user = req.user;
@@ -151,7 +147,6 @@ export const getMe = async (req, res) => {
         }
     });
 };
-
 
 export const dismissManagerRejectionNotice = async (req, res) => {
     const user = await User.findById(req.user._id);
