@@ -4,7 +4,7 @@ dotenv.config();
 
 export async function connectDb() {
     try {
-        const connectionInstance = await mongoose.connect(`${process.env.mongoUri}`);
+        const connectionInstance = await mongoose.connect(`${process.env.MONGODB_URI}`);
         console.log(`${connectionInstance.connection.host}`)
         
     } catch (error) {
